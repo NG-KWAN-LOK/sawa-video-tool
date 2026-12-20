@@ -83,21 +83,15 @@ function scanForChpl(buf, dbg) {
   return null;
 }
 
-function locateMoov(buf, baseOffset, total) {
+function locateMoov(buf) {
   const dv = dvOf(buf);
   for (let p = 4; p + 8 <= buf.length; p++) {
     if (buf[p] !== 0x6d || buf[p + 1] !== 0x6f || buf[p + 2] !== 0x6f || buf[p + 3] !== 0x76) continue;
     const sizeOff = p - 4;
     const size = dv.getUint32(sizeOff);
-    if (size < 16) continue;
-    const boxStartFile = baseOffset + sizeOff;
-    if (boxStartFile + size > total + 16) continue;
-    if (sizeOff + size <= buf.length) {
-      const cand = buf.subarray(sizeOff, sizeOff + size);
-      if (findBox(cand, "mvhd", 8, cand.length) || findBox(cand, "trak", 8, cand.length)) return cand;
-    } else {
-      return { needMore: true, fileOffset: boxStartFile, size };
-    }
+    if (size < 16 || sizeOff + size > buf.length) continue;
+    const cand = buf.subarray(sizeOff, sizeOff + size);
+    if (findBox(cand, "mvhd", 8, cand.length) || findBox(cand, "trak", 8, cand.length)) return cand;
   }
   return null;
 }
@@ -256,16 +250,14 @@ async function readMp4Chapters(url) {
   dbg.status = res.status;
   dbg.contentRange = cr;
 
-  let raw, total, baseOffset;
+  let raw, total;
   if (res.status === 206 && cr) {
     total = parseInt(cr.split("/")[1], 10);
-    baseOffset = Math.max(0, total - TAIL);
     raw = new Uint8Array(await res.arrayBuffer());
     dbg.path = "tail(206)";
   } else {
     raw = new Uint8Array(await res.arrayBuffer());
     total = raw.length;
-    baseOffset = 0;
     dbg.path = res.status === 206 ? "partial(206 no CR)" : "whole(200)";
   }
   dbg.total = total;
@@ -273,12 +265,9 @@ async function readMp4Chapters(url) {
 
   let moovBuf = null;
   if (dbg.path === "tail(206)") {
-    const loc = locateMoov(raw, baseOffset, total);
-    if (loc instanceof Uint8Array) { moovBuf = loc; dbg.moovVia = "tail"; }
-    else if (loc && loc.needMore) {
-      moovBuf = await rangeRead(url, loc.fileOffset, loc.fileOffset + loc.size - 1);
-      dbg.moovVia = "needMore";
-    } else {
+    moovBuf = locateMoov(raw);
+    if (moovBuf) dbg.moovVia = "tail";
+    else {
       moovBuf = await walkFrontForMoov(url, total);
       dbg.moovVia = moovBuf ? "front" : "none";
     }
