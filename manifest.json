@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Sawa Video Tool",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Control Chrome's native video/audio player: custom ← / → seek, chapter sidebar, and synced lyrics for local media.",
   "permissions": ["storage"],
   "host_permissions": ["file:///*"],
@@ -36,6 +36,12 @@
       "all_frames": false,
       "run_at": "document_start",
       "js": ["src/chapters.js", "src/lyrics.js"]
+    },
+    {
+      "matches": ["file:///*"],
+      "all_frames": false,
+      "run_at": "document_idle",
+      "js": ["src/vr-detect.js", "src/vr-render.js", "src/vr.js"]
     }
   ]
 }

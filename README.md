@@ -4,12 +4,13 @@
 custom arrow-key seeking, chapter navigation, and synced lyrics for your local files.**
 
 Chrome's native media viewer (the player you get when you open a `.mp4`, `.mp3`, etc.
-directly in the browser) is intentionally bare-bones. This extension adds the three things
+directly in the browser) is intentionally bare-bones. This extension adds the things
 it's missing most, without replacing the player or installing anything heavy:
 
 - ⏩ seek by a **custom number of seconds** with ← / →
 - 📑 a **clickable chapter list** for files with embedded chapters
 - 🎵 a **lyrics panel** (scrolling + karaoke) for MP3s with embedded lyrics
+- 🥽 a **VR player** for 360° / 180° / fisheye videos — drag to look around
 
 It's a plain Manifest V3 extension — no build step, no tracking, no external servers.
 
@@ -43,6 +44,15 @@ lyrics panel appears. Two views you can switch between any time:
 Seeked around and the lyrics drifted a bit? Use the **◀ / ▶ fine-tune buttons** to nudge the
 lyric timing by 0.5s (◀ = later/slower, ▶ = earlier/faster). This only shifts the **lyric
 display — your playback position is never changed.**
+
+### 🥽 Local VR player
+Open a local VR video and click **VR** (top-left) or press **V**: the page turns into a
+look-around view, as if you stood inside the video. It plays **360°** and **180°**
+(equirectangular) and **fisheye** videos, mono or stereo (side-by-side or top/bottom — the left
+eye is shown). The format is detected even without spherical metadata: from the file name
+(`_LR`, `_TB`, `_180`, `_360`, `FISHEYE190`, `MKX200` …), the aspect ratio, and the picture
+itself (two matching halves = stereo, black corners around a circle = fisheye). If it guesses
+wrong, pick the projection and layout from the menus at the top.
 
 ---
 
@@ -86,6 +96,20 @@ Since the extension isn't published to the Chrome Web Store, load it manually:
 5. Click **✕** to collapse the panel to a small 🎵 button; click that to bring it back.
 
 Its position, size, and chosen view are remembered between sessions.
+
+### VR player
+1. Open a local VR video in Chrome and click **VR** (top-left) or press **V**.
+2. The first time on a page, Chrome may refuse to let the extension read the local file's
+   picture: choose the **same file** once more in the dialog that opens. Its path is already on
+   the clipboard — paste it into the file name box and press Enter.
+3. **Drag** to look around, **scroll** to zoom, **click** to play/pause, **double-click** (or
+   **F**) for full screen, **R** to look straight ahead, **right-drag around the centre** (the picture
+   turns a quarter as far as the pointer; or **[** / **]**, 0.5° a press) to level a tilted horizon against a grid
+   of straight lines (**R** keeps it), **Esc** (or **V**) to leave.
+   ← / → keep seeking as usual.
+4. Wrong format? Choose **Projection** (360° / 180° / Fisheye 180–220°) and **Layout**
+   (Mono / Side by side / Top / bottom) at the top. Fisheye videos rarely say their lens
+   angle, so try 190° or 200° if straight lines look bent.
 
 <!-- Tip: add screenshots/GIFs here for the chapter sidebar and the two lyrics views. -->
 
@@ -138,6 +162,10 @@ Settings sync via `chrome.storage.sync`, so they follow your Chrome profile.
   ID3v2 `CHAP` frames for MP3. Results are cached and re-validated when the file changes.
 - **Lyrics** are decoded from the MP3's ID3v2 **USLT** frame and parsed as LRC, then rendered
   in a Shadow-DOM panel so page styles never interfere.
+- **VR** draws the video with WebGL2: for every screen pixel a shader turns the viewing
+  direction into a point of the frame (equirectangular or equidistant fisheye, inside the
+  shown eye). A `file://` page's own video counts as cross-origin, so when Chrome blocks
+  reading it, the re-chosen file is played from a `blob:` URL instead.
 
 ---
 
@@ -151,8 +179,12 @@ src/background.js  Service worker — byte-level parsing of MP4 chapters,
 src/chapters.js    Chapter sidebar UI (local file:// media)
 src/lyrics.js      Lyrics panel UI — scroll + karaoke views, draggable/resizable,
                    timing fine-tune (local file:// MP3)
+src/vr.js          VR player UI — look-around view, controls, re-opening a local file
+src/vr-detect.js   VR format detection (file name, aspect ratio, picture)
+src/vr-render.js   WebGL2 renderer for equirectangular / fisheye video
 src/popup.html     Settings popup
 src/popup.js       Settings load/save
+test/              node --test test/  (VR format detection)
 ```
 
 ---
