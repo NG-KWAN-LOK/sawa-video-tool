@@ -1,6 +1,45 @@
 (() => {
   "use strict";
 
+  const META_KEYS = { ti: "title", ar: "artist", al: "album", by: "by" };
+  const TIME_RE = /^\s*(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\s*$/;
+  const TAG_RE = /^\[([^\]]*)\]/;
+
+  function parseLrc(raw) {
+    const meta = {};
+    const out = [];
+    let offset = 0;
+    for (const rawLine of raw.split(/\r?\n/)) {
+      let rest = rawLine;
+      const tags = [];
+      let m;
+      while ((m = TAG_RE.exec(rest))) { tags.push(m[1]); rest = rest.slice(m[0].length); }
+      if (!tags.length) continue;
+      const text = rest.trim();
+      const times = [];
+      for (const t of tags) {
+        const tm = TIME_RE.exec(t);
+        if (tm) {
+          const min = +tm[1], sec = +tm[2];
+          const frac = tm[3] != null ? +("0." + tm[3]) : 0;
+          times.push(min * 60 + sec + frac);
+        } else {
+          const km = /^([a-zA-Z]+):(.*)$/.exec(t);
+          if (km) {
+            const key = km[1].toLowerCase();
+            if (key === "offset") offset = (parseInt(km[2], 10) || 0) / 1000;
+            else if (META_KEYS[key]) meta[META_KEYS[key]] = km[2].trim();
+          }
+        }
+      }
+      for (const time of times) out.push({ time, text });
+    }
+    out.sort((a, b) => a.time - b.time);
+    if (offset) for (const l of out) l.time = Math.max(0, l.time - offset);
+    return { lines: out, meta };
+  }
+  globalThis.SawaLrc = { parseLrc }; // for test/
+
   const TAG = "[cvt-lyrics]";
   const UI_KEY = "cvtLyricsUI";
   const LEAD = 0.25;
@@ -70,44 +109,6 @@
     if (resp.debug) console.log(TAG, "read debug:", resp.debug);
     if (resp.error) throw new Error(resp.error);
     return resp.lyrics || null;
-  }
-
-  const META_KEYS = { ti: "title", ar: "artist", al: "album", by: "by" };
-  const TIME_RE = /^\s*(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\s*$/;
-  const TAG_RE = /^\[([^\]]*)\]/;
-
-  function parseLrc(raw) {
-    const meta = {};
-    const out = [];
-    let offset = 0;
-    for (const rawLine of raw.split(/\r?\n/)) {
-      let rest = rawLine;
-      const tags = [];
-      let m;
-      while ((m = TAG_RE.exec(rest))) { tags.push(m[1]); rest = rest.slice(m[0].length); }
-      if (!tags.length) continue;
-      const text = rest.trim();
-      const times = [];
-      for (const t of tags) {
-        const tm = TIME_RE.exec(t);
-        if (tm) {
-          const min = +tm[1], sec = +tm[2];
-          const frac = tm[3] != null ? +("0." + tm[3]) : 0;
-          times.push(min * 60 + sec + frac);
-        } else {
-          const km = /^([a-zA-Z]+):(.*)$/.exec(t);
-          if (km) {
-            const key = km[1].toLowerCase();
-            if (key === "offset") offset = (parseInt(km[2], 10) || 0) / 1000;
-            else if (META_KEYS[key]) meta[META_KEYS[key]] = km[2].trim();
-          }
-        }
-      }
-      for (const time of times) out.push({ time, text });
-    }
-    out.sort((a, b) => a.time - b.time);
-    if (offset) for (const l of out) l.time = Math.max(0, l.time - offset);
-    return { lines: out, meta };
   }
 
   function fmt(s) {
@@ -271,7 +272,7 @@
           tm.textContent = fmt(ln.time);
           row.appendChild(tm);
           row.addEventListener("click", () => {
-            media.currentTime = ln.time;
+            media.currentTime = Math.max(0, ln.time - lyricOffset); // the line shows at time + lyricOffset
             if (media.play) media.play();
             if (media.focus) media.focus();
           });
@@ -419,9 +420,12 @@
     if (typeof saved.width === "number") { wrap.style.width = saved.width + "px"; state.width = saved.width; }
     if (typeof saved.height === "number") { wrap.style.height = saved.height + "px"; state.height = saved.height; }
     if (typeof saved.left === "number" && typeof saved.top === "number") {
+      // same bounds as dragging: the saved spot may be off a smaller window
+      const left = Math.max(0, Math.min(saved.left, window.innerWidth - 80));
+      const top = Math.max(0, Math.min(saved.top, window.innerHeight - 28));
       wrap.style.right = "auto"; wrap.style.bottom = "auto";
-      wrap.style.left = saved.left + "px"; wrap.style.top = saved.top + "px";
-      state.left = saved.left; state.top = saved.top;
+      wrap.style.left = left + "px"; wrap.style.top = top + "px";
+      state.left = left; state.top = top;
     }
     if (saved.open === false) { wrap.classList.add("hidden"); fab.classList.remove("hidden"); state.open = false; }
 

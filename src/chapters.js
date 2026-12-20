@@ -133,7 +133,7 @@
       </style>
       <div class="bar">
         <div class="head">
-          <h1 title="${title}">${title || "Chapters"}</h1>
+          <h1></h1>
           <button class="btn" id="collapse" title="Hide">▶</button>
         </div>
         <div class="list" id="list"></div>
@@ -142,10 +142,17 @@
       <button class="btn show hidden" id="show" title="Chapters">☰</button>
     `;
 
+    // file name and chapter titles come from the file: text only, never HTML
+    const h1 = root.querySelector("h1");
+    h1.textContent = title || "Chapters";
+    h1.title = title;
+
     const list = root.getElementById("list");
     const links = chapters.map((c) => {
       const a = document.createElement("a");
-      a.innerHTML = `<b>${fmt(c.time)}</b><span>${c.title}</span>`;
+      a.innerHTML = "<b></b><span></span>";
+      a.firstChild.textContent = fmt(c.time);
+      a.lastChild.textContent = c.title;
       a.addEventListener("click", () => {
         media.currentTime = c.time;
         if (media.play) media.play();
@@ -157,6 +164,7 @@
     });
 
     let raf = 0;
+    let shown = null;
     onTimeUpdate = () => {
       if (raf) return;
       raf = requestAnimationFrame(() => {
@@ -164,6 +172,9 @@
         const cur = media.currentTime + 0.5;
         let active = null;
         for (const a of links) if (a._t <= cur) active = a;
+        // only on a chapter change, so the user can scroll the list while it plays
+        if (active === shown) return;
+        shown = active;
         for (const a of links) a.className = a === active ? "on" : "";
         if (active) active.scrollIntoView({ block: "nearest" });
       });

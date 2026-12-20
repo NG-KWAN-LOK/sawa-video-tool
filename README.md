@@ -149,7 +149,7 @@ Settings sync via `chrome.storage.sync`, so they follow your Chrome profile.
 
 - **Is my data sent anywhere?**
   No. Everything runs locally in your browser. The extension reads only the local file you
-  open and stores small caches/settings in Chrome's own storage.
+  open and stores its settings in Chrome's own storage.
 
 ---
 
@@ -159,7 +159,7 @@ Settings sync via `chrome.storage.sync`, so they follow your Chrome profile.
   built-in jump, and sets `currentTime` by your configured amount.
 - **Chapters** are parsed straight from the container bytes in the background service worker
   (a `file://` page can't fetch its own file): the Nero `chpl` atom for MP4/M4A/M4B, and
-  ID3v2 `CHAP` frames for MP3. Results are cached and re-validated when the file changes.
+  ID3v2 `CHAP` frames for MP3.
 - **Lyrics** are decoded from the MP3's ID3v2 **USLT** frame and parsed as LRC, then rendered
   in a Shadow-DOM panel so page styles never interfere.
 - **VR** draws the video with WebGL2: for every screen pixel a shader turns the viewing
@@ -184,7 +184,7 @@ src/vr-detect.js   VR format detection (file name, aspect ratio, picture)
 src/vr-render.js   WebGL2 renderer for equirectangular / fisheye video
 src/popup.html     Settings popup
 src/popup.js       Settings load/save
-test/              node --test test/  (VR format detection)
+test/              node --test test/  (VR detection, chapter/lyrics parsing)
 ```
 
 ---

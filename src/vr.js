@@ -14,13 +14,12 @@
   const grabCanvas = document.createElement("canvas");
   const PROJ = { 360: "360°", 180: "180°", fisheye: "Fisheye" };
   const LAYOUT = { mono: "Mono", sbs: "Side by side", tb: "Top / bottom" };
-  let vr = null; // the open player
+  let vr = null;
   let format = null;
   let fixed = {};
   let lastFrame = null;
   let tries = 0, lastTry = 0, queued = false, idleTimer = 0, entering = false;
 
-  // ---------- the VR button ----------
   const btnHost = document.createElement("div");
   btnHost.style.cssText = "all:initial; position:fixed; left:12px; top:12px; z-index:2147483646;";
   btnHost.attachShadow({ mode: "open" }).innerHTML = `
@@ -51,12 +50,15 @@
     e.preventDefault();
   });
 
-  // ---------- entering ----------
   async function enter() {
     if (vr || entering) return;
     entering = true;
     try {
-      if (video.readyState < 2) await new Promise((ok) => video.addEventListener("loadeddata", ok, { once: true }));
+      // canplay, not loadeddata: loadeddata fires once per file, and a seek drops readyState back to 1
+      if (video.readyState < 2) await new Promise((ok, fail) => {
+        video.addEventListener("canplay", ok, { once: true });
+        video.addEventListener("error", fail, { once: true });
+      });
       let frame = tryGrab();
       if (frame === undefined) {
         if (!(await reopenAsBlob())) return;
@@ -77,7 +79,6 @@
     }
   }
 
-  // undefined: the video may not be read
   function tryGrab() {
     try {
       return NS.grabFrame(video, grabCanvas);
@@ -159,7 +160,6 @@
     });
   }
 
-  // ---------- the player ----------
   function open() {
     const host = document.createElement("div");
     host.id = "cvt-vr-host";
@@ -243,7 +243,7 @@
       canvas.setPointerCapture(e.pointerId);
       drag = { x: e.clientX, y: e.clientY, yaw: view.yaw, pitch: view.pitch, roll: view.roll, right: e.button === 2, moved: false, a: angle(e), turned: 0 };
       if (drag.right) {
-        vr.held = true; // the grid from the press on
+        vr.held = true;
         tilt(0);
       }
     });
@@ -275,7 +275,7 @@
       const right = drag?.right;
       drag = null;
       if (right) {
-        vr.held = false; // fades from the release
+        vr.held = false;
         tilt(0);
       }
       canvas.classList.remove("drag");
