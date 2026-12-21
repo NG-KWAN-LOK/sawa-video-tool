@@ -10,7 +10,7 @@
 
   const TAG = "[cvt-vr]";
   const name = decodeURIComponent(location.pathname.split("/").pop() || "");
-  const view = { yaw: 0, pitch: 0, fov: 80, roll: 0 };
+  const view = { yaw: 0, pitch: 0, fov: 60, roll: 0 };
   const grabCanvas = document.createElement("canvas");
   const PROJ = { 360: "360°", 180: "180°", fisheye: "Fisheye" };
   const LAYOUT = { mono: "Mono", sbs: "Side by side", tb: "Top / bottom" };
@@ -388,7 +388,7 @@
   }
 
   function resetView() {
-    Object.assign(view, { yaw: 0, pitch: 0, fov: 80 });
+    Object.assign(view, { yaw: 0, pitch: 0, fov: 60 });
     requestDraw();
   }
 

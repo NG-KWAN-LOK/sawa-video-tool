@@ -138,8 +138,8 @@ void main() {
         return;
       }
       const aspect = cw / ch;
-      // rectilinear stretches the edges as the view widens, stereographic keeps shapes: the lens follows the zoom
-      const lens = Math.min(Math.max((view.fov - 50) / 70, 0), 1), half = rad(view.fov) / 2;
+      // rectilinear (a true camera, straight lines) up to 100°; wider, blend to stereographic so the edges do not stretch
+      const lens = Math.min(Math.max((view.fov - 100) / 20, 0), 1), half = rad(view.fov) / 2;
       let ty = ((1 + lens) * Math.sin(half)) / (Math.cos(half) + lens); // where the half fov lands on the plane
 
       if (aspect < 1) ty /= aspect;
